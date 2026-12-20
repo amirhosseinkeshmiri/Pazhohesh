@@ -22,7 +22,6 @@ export async function POST(request: Request) {
       researchField: { label: "حوزه پژوهشی", max: 255 },
       specialty: { label: "تخصص", max: 250 },
       projectTitle: { label: "عنوان پروژه", max: 300 },
-      solutionDescription: { label: "شرح پروژه", max: 5000 },
     });
     if (result.error || !result.values) return Response.json({ success: false, message: result.error }, { status: 400 });
     const values = result.values;
@@ -46,7 +45,7 @@ export async function POST(request: Request) {
       fullName: values.fullName, phone: values.phone, email: values.email.toLowerCase(),
       education: values.education, university: values.university, researchField: field,
       specialty: values.specialty, projectTitle: title,
-      solutionDescription: values.solutionDescription, attachmentPath,
+      solutionDescription: null, attachmentPath,
     } });
     console.info("[researcher] database create success");
     return Response.json({ success: true, message: "اطلاعات شما با موفقیت ثبت شد." });

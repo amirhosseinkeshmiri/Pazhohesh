@@ -205,7 +205,7 @@ export type ResearcherSubmissionGroupByOutputType = {
   researchField: string
   specialty: string
   projectTitle: string
-  solutionDescription: string
+  solutionDescription: string | null
   attachmentPath: string | null
   createdAt: Date
   updatedAt: Date
@@ -242,7 +242,7 @@ export type ResearcherSubmissionWhereInput = {
   researchField?: Prisma.StringFilter<"ResearcherSubmission"> | string
   specialty?: Prisma.StringFilter<"ResearcherSubmission"> | string
   projectTitle?: Prisma.StringFilter<"ResearcherSubmission"> | string
-  solutionDescription?: Prisma.StringFilter<"ResearcherSubmission"> | string
+  solutionDescription?: Prisma.StringNullableFilter<"ResearcherSubmission"> | string | null
   attachmentPath?: Prisma.StringNullableFilter<"ResearcherSubmission"> | string | null
   createdAt?: Prisma.DateTimeFilter<"ResearcherSubmission"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"ResearcherSubmission"> | Date | string
@@ -258,7 +258,7 @@ export type ResearcherSubmissionOrderByWithRelationInput = {
   researchField?: Prisma.SortOrder
   specialty?: Prisma.SortOrder
   projectTitle?: Prisma.SortOrder
-  solutionDescription?: Prisma.SortOrder
+  solutionDescription?: Prisma.SortOrderInput | Prisma.SortOrder
   attachmentPath?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -277,7 +277,7 @@ export type ResearcherSubmissionWhereUniqueInput = Prisma.AtLeast<{
   researchField?: Prisma.StringFilter<"ResearcherSubmission"> | string
   specialty?: Prisma.StringFilter<"ResearcherSubmission"> | string
   projectTitle?: Prisma.StringFilter<"ResearcherSubmission"> | string
-  solutionDescription?: Prisma.StringFilter<"ResearcherSubmission"> | string
+  solutionDescription?: Prisma.StringNullableFilter<"ResearcherSubmission"> | string | null
   attachmentPath?: Prisma.StringNullableFilter<"ResearcherSubmission"> | string | null
   createdAt?: Prisma.DateTimeFilter<"ResearcherSubmission"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"ResearcherSubmission"> | Date | string
@@ -293,7 +293,7 @@ export type ResearcherSubmissionOrderByWithAggregationInput = {
   researchField?: Prisma.SortOrder
   specialty?: Prisma.SortOrder
   projectTitle?: Prisma.SortOrder
-  solutionDescription?: Prisma.SortOrder
+  solutionDescription?: Prisma.SortOrderInput | Prisma.SortOrder
   attachmentPath?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -315,7 +315,7 @@ export type ResearcherSubmissionScalarWhereWithAggregatesInput = {
   researchField?: Prisma.StringWithAggregatesFilter<"ResearcherSubmission"> | string
   specialty?: Prisma.StringWithAggregatesFilter<"ResearcherSubmission"> | string
   projectTitle?: Prisma.StringWithAggregatesFilter<"ResearcherSubmission"> | string
-  solutionDescription?: Prisma.StringWithAggregatesFilter<"ResearcherSubmission"> | string
+  solutionDescription?: Prisma.StringNullableWithAggregatesFilter<"ResearcherSubmission"> | string | null
   attachmentPath?: Prisma.StringNullableWithAggregatesFilter<"ResearcherSubmission"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"ResearcherSubmission"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"ResearcherSubmission"> | Date | string
@@ -331,7 +331,7 @@ export type ResearcherSubmissionCreateInput = {
   researchField: string
   specialty: string
   projectTitle: string
-  solutionDescription: string
+  solutionDescription?: string | null
   attachmentPath?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -347,7 +347,7 @@ export type ResearcherSubmissionUncheckedCreateInput = {
   researchField: string
   specialty: string
   projectTitle: string
-  solutionDescription: string
+  solutionDescription?: string | null
   attachmentPath?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -363,7 +363,7 @@ export type ResearcherSubmissionUpdateInput = {
   researchField?: Prisma.StringFieldUpdateOperationsInput | string
   specialty?: Prisma.StringFieldUpdateOperationsInput | string
   projectTitle?: Prisma.StringFieldUpdateOperationsInput | string
-  solutionDescription?: Prisma.StringFieldUpdateOperationsInput | string
+  solutionDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attachmentPath?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -379,7 +379,7 @@ export type ResearcherSubmissionUncheckedUpdateInput = {
   researchField?: Prisma.StringFieldUpdateOperationsInput | string
   specialty?: Prisma.StringFieldUpdateOperationsInput | string
   projectTitle?: Prisma.StringFieldUpdateOperationsInput | string
-  solutionDescription?: Prisma.StringFieldUpdateOperationsInput | string
+  solutionDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attachmentPath?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -395,7 +395,7 @@ export type ResearcherSubmissionCreateManyInput = {
   researchField: string
   specialty: string
   projectTitle: string
-  solutionDescription: string
+  solutionDescription?: string | null
   attachmentPath?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -411,7 +411,7 @@ export type ResearcherSubmissionUpdateManyMutationInput = {
   researchField?: Prisma.StringFieldUpdateOperationsInput | string
   specialty?: Prisma.StringFieldUpdateOperationsInput | string
   projectTitle?: Prisma.StringFieldUpdateOperationsInput | string
-  solutionDescription?: Prisma.StringFieldUpdateOperationsInput | string
+  solutionDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attachmentPath?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -427,7 +427,7 @@ export type ResearcherSubmissionUncheckedUpdateManyInput = {
   researchField?: Prisma.StringFieldUpdateOperationsInput | string
   specialty?: Prisma.StringFieldUpdateOperationsInput | string
   projectTitle?: Prisma.StringFieldUpdateOperationsInput | string
-  solutionDescription?: Prisma.StringFieldUpdateOperationsInput | string
+  solutionDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   attachmentPath?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -574,7 +574,7 @@ export type $ResearcherSubmissionPayload<ExtArgs extends runtime.Types.Extension
     researchField: string
     specialty: string
     projectTitle: string
-    solutionDescription: string
+    solutionDescription: string | null
     attachmentPath: string | null
     createdAt: Date
     updatedAt: Date

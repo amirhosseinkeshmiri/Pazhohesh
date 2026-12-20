@@ -17,7 +17,7 @@ model ResearcherSubmission {
   researchField       String
   specialty           String
   projectTitle        String
-  solutionDescription String   @db.Text
+  solutionDescription String?  @db.Text
   attachmentPath      String?
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
