@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import styles from "./project.module.css";
 import type { ResearchCatalog } from "@/lib/research";
 import { useEffect, useRef, useState } from "react";
 import { submitForm } from "@/lib/client-submission";
@@ -25,7 +26,7 @@ function SectionHeading({ id, children }: { id: string; children: React.ReactNod
 export default function ResearcherPage() {
   const [catalog, setCatalog] = useState<ResearchCatalog | null>(null);
   const [field, setField] = useState("");
-  const [title, setTitle] = useState("");
+  const [projectId, setProjectId] = useState("");
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/research", { signal: controller.signal, cache: "no-store" })
@@ -37,15 +38,15 @@ export default function ResearcherPage() {
 
   function selectField(name: string) {
     setField(name);
-    setTitle("");
+    setProjectId("");
   }
 
   const selected = catalog?.find(item => item.name === field);
-  const project = selected?.projects.find(item => item.name === title);
-  const descriptions = [...new Set([...(selected?.descriptions ?? []), ...(project?.descriptions ?? [])])];
+  const project = selected?.projects.find(item => item.id === projectId);
+  const placeholder = !selected ? "ابتدا حوزه پژوهشی را انتخاب کنید" : selected.projects.length ? "انتخاب عنوان پروژه" : "پروژه‌ای در این حوزه موجود نیست";
   const attachments = [
     ...(selected?.pdfs ?? []).map(file => ({ file, params: new URLSearchParams({ field, file }) })),
-    ...(project?.pdfs ?? []).map(file => ({ file, params: new URLSearchParams({ field, project: title, file }) })),
+    ...(project ? project.pdfs.map(file => ({ file, params: new URLSearchParams({ field, project: project.company, file }) })) : []),
   ];
 
   const [submitting, setSubmitting] = useState(false);
@@ -89,10 +90,25 @@ export default function ResearcherPage() {
                 value={field} onSelect={selectField}
                 placeholder={catalog === null ? "در حال بارگذاری…" : catalog.length ? "انتخاب حوزه پژوهشی" : "حوزه پژوهشی در دسترس نیست"} />
               <div>
-                <SelectField id="projectTitle" label="عنوان پروژه" options={selected?.projects.map(item => item.name) ?? []}
-                  value={title} onSelect={setTitle} disabled={!selected}
-                  placeholder={!selected ? "ابتدا حوزه پژوهشی را انتخاب کنید" : selected.projects.length ? "انتخاب عنوان پروژه" : "پروژه‌ای در این حوزه موجود نیست"} />
-                {descriptions.map(text => (
+                <label htmlFor="projectTitle" className="mb-2 block text-sm font-bold text-[#243f60]">
+                  عنوان پروژه<span aria-hidden="true" className="mr-1 text-red-500">*</span>
+                </label>
+                <div className="relative">
+                  <select id="projectTitle" name="projectId" required disabled={!selected} value={projectId}
+                    onChange={event => setProjectId(event.target.value)}
+                    className={`${styles.project} peer absolute inset-0 h-full w-full cursor-pointer opacity-0`}>
+                    <option value="" disabled>{placeholder}</option>
+                    {selected?.projects.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+                  </select>
+                  {/* Keep native selection and allow the closed control to wrap on narrow screens. */}
+                  <div aria-hidden="true" className="pointer-events-none flex min-h-12 items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white py-2 pr-4 pl-1 text-base whitespace-pre-wrap wrap-anywhere text-slate-800 peer-focus:border-[#2878df] peer-focus:ring-3 peer-focus:ring-blue-100">
+                    <span>{project?.title ?? placeholder}</span>
+                    <svg width="12" height="8" viewBox="0 0 12 8" className="shrink-0" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="m2 2 4 4 4-4" /></svg>
+                  </div>
+                </div>
+                <input type="hidden" name="projectTitle" value={project?.title ?? ""} />
+                {project && <p dir="rtl" className="mt-2 text-sm leading-7 whitespace-pre-wrap wrap-anywhere text-slate-600">نام شرکت: {project.company}</p>}
+                {selected?.descriptions.map(text => (
                   <p key={text} dir="rtl" className="mt-2 text-sm leading-7 whitespace-pre-wrap wrap-anywhere text-slate-600">{text}</p>
                 ))}
                 {attachments.map(({ file, params }) => (

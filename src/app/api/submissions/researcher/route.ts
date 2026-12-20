@@ -1,4 +1,4 @@
-import { projectDirectory } from "@/lib/research";
+import { projectTitle } from "@/lib/research";
 import { getPrisma } from "@/lib/prisma";
 import { cleanupFiles, optionalFile, saveFile, validateFile } from "@/lib/upload";
 import { validateEmail, validateFields, validatePhone } from "@/lib/validation";
@@ -29,8 +29,10 @@ export async function POST(request: Request) {
     if (!validateEmail(values.email)) return Response.json({ success: false, message: "لطفاً یک ایمیل معتبر وارد کنید." }, { status: 400 });
     if (!validatePhone(values.phone)) return Response.json({ success: false, message: "لطفاً یک شماره تماس معتبر وارد کنید." }, { status: 400 });
     const field = form.get("researchField");
-    const title = form.get("projectTitle");
-    if (typeof field !== "string" || typeof title !== "string" || !(await projectDirectory(field, title))) {
+    const id = form.get("projectId");
+    const title = typeof field === "string" && typeof id === "string" ? await projectTitle(field, id) : undefined;
+    // Multipart form data normalizes line breaks. Store the original TXT line endings.
+    if (typeof field !== "string" || !title || title.replace(/\r\n?/g, "\n") !== values.projectTitle.replace(/\r\n?/g, "\n")) {
       return Response.json({ success: false, message: "لطفاً حوزه پژوهشی و عنوان پروژه معتبر انتخاب کنید." }, { status: 400 });
     }
     console.info("[researcher] validation passed");

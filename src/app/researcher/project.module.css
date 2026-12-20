@@ -1,0 +1,20 @@
+@supports (appearance: base-select) {
+  .project,
+  .project::picker(select) {
+    appearance: base-select;
+  }
+
+  .project::picker(select) {
+    inline-size: anchor-size(width);
+    max-block-size: 45dvh;
+    overflow-y: auto;
+    font: inherit;
+    direction: rtl;
+  }
+
+  .project option {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding: 0.5rem 1rem;
+  }
+}

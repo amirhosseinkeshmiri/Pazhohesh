@@ -18,7 +18,7 @@ async function child(directory: string, name: string) {
   return match && path.join(directory, match.name);
 }
 
-export async function projectDirectory(field: string, project: string) {
+async function projectDirectory(field: string, project: string) {
   const directory = await child(root, field);
   return directory && child(directory, project);
 }
@@ -34,27 +34,41 @@ export async function referencePdf(field: string, project: string | null, file: 
 async function content(directory: string) {
   const items = await entries(directory);
   const files = items.filter(item => item.isFile()).map(item => item.name);
-  const descriptions = await Promise.all(files.filter(name => /\.txt$/i.test(name)).map(name =>
-    readFile(path.join(directory, name), "utf8").catch(() => "")
-  ));
+  const texts = await Promise.all(files.filter(name => /\.txt$/i.test(name)).map(async name => ({
+    name,
+    text: (await readFile(path.join(directory, name), "utf8").catch(() => "")).trim(),
+  })));
   return {
-    descriptions: descriptions.filter(text => text.trim()),
+    texts: texts.filter(item => item.text),
     pdfs: files.filter(name => /\.pdf$/i.test(name)),
     folders: items.filter(item => item.isDirectory()).map(item => item.name),
   };
 }
 
+async function fieldContent(name: string, directory: string) {
+  const { texts, pdfs, folders } = await content(directory);
+  const companies = await Promise.all(folders.map(async company => {
+    const files = await content(path.join(directory, company));
+    return files.texts.map(file => ({
+      id: JSON.stringify([name, company, file.name]),
+      title: file.text,
+      company,
+      pdfs: files.pdfs,
+    }));
+  }));
+  return { name, descriptions: texts.map(file => file.text), pdfs, projects: companies.flat() };
+}
+
 export async function researchCatalog() {
   const fields = (await entries(root)).filter(item => item.isDirectory());
-  return Promise.all(fields.map(async ({ name }) => {
-    const directory = path.join(root, name);
-    const { descriptions, pdfs, folders } = await content(directory);
-    const projects = await Promise.all(folders.map(async title => {
-      const project = await content(path.join(directory, title));
-      return { name: title, descriptions: project.descriptions, pdfs: project.pdfs };
-    }));
-    return { name, descriptions, pdfs, projects };
-  }));
+  return Promise.all(fields.map(({ name }) => fieldContent(name, path.join(root, name))));
+}
+
+export async function projectTitle(field: string, id: string) {
+  const directory = await child(root, field);
+  if (!directory) return;
+  const { projects } = await fieldContent(field, directory);
+  return projects.find(project => project.id === id)?.title;
 }
 
 export type ResearchCatalog = Awaited<ReturnType<typeof researchCatalog>>;
