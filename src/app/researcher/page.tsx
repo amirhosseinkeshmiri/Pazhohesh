@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import type { ResearchCatalog } from "@/lib/research";
+import { useEffect, useRef, useState } from "react";
 import { submitForm } from "@/lib/client-submission";
 
 const inputClass = "h-12 w-full rounded-lg border border-slate-200 bg-white px-4 text-base text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:border-[#2878df] focus:ring-3 focus:ring-blue-100";
@@ -10,8 +11,11 @@ function Field({ id, label, type = "text", placeholder, dir }: { id: string; lab
   return <div className="min-w-0"><label htmlFor={id} className="mb-2 block text-sm font-bold text-[#243f60]">{label}<span aria-hidden="true" className="mr-1 text-red-500">*</span></label><input id={id} name={id} type={type} dir={dir} required placeholder={placeholder} className={`${inputClass} ${dir === "ltr" ? "text-left" : "text-right"}`} /></div>;
 }
 
-function SelectField({ id, label, options }: { id: string; label: string; options: string[] }) {
-  return <div><label htmlFor={id} className="mb-2 block text-sm font-bold text-[#243f60]">{label}<span aria-hidden="true" className="mr-1 text-red-500">*</span></label><select id={id} name={id} required defaultValue="" className={`${inputClass} cursor-pointer text-right`}><option value="" disabled>انتخاب کنید</option>{options.map((option) => <option key={option} value={option}>{option}</option>)}</select></div>;
+function SelectField({ id, label, options, value, onSelect, disabled, placeholder = "انتخاب کنید" }: {
+  id: string; label: string; options: string[]; value?: string; onSelect?: (value: string) => void;
+  disabled?: boolean; placeholder?: string;
+}) {
+  return <div><label htmlFor={id} className="mb-2 block text-sm font-bold text-[#243f60]">{label}<span aria-hidden="true" className="mr-1 text-red-500">*</span></label><select id={id} name={id} required disabled={disabled} value={value} defaultValue={value === undefined ? "" : undefined} onChange={event => onSelect?.(event.target.value)} className={`${inputClass} cursor-pointer text-right`}><option value="" disabled>{placeholder}</option>{options.map((option) => <option key={option} value={option}>{option}</option>)}</select></div>;
 }
 
 function SectionHeading({ id, children }: { id: string; children: React.ReactNode }) {
@@ -19,6 +23,31 @@ function SectionHeading({ id, children }: { id: string; children: React.ReactNod
 }
 
 export default function ResearcherPage() {
+  const [catalog, setCatalog] = useState<ResearchCatalog | null>(null);
+  const [field, setField] = useState("");
+  const [title, setTitle] = useState("");
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/research", { signal: controller.signal, cache: "no-store" })
+      .then(response => response.ok ? response.json() : [])
+      .then(data => { if (!controller.signal.aborted) setCatalog(data); })
+      .catch(() => { if (!controller.signal.aborted) setCatalog([]); });
+    return () => controller.abort();
+  }, []);
+
+  function selectField(name: string) {
+    setField(name);
+    setTitle("");
+  }
+
+  const selected = catalog?.find(item => item.name === field);
+  const project = selected?.projects.find(item => item.name === title);
+  const descriptions = [...new Set([...(selected?.descriptions ?? []), ...(project?.descriptions ?? [])])];
+  const attachments = [
+    ...(selected?.pdfs ?? []).map(file => ({ file, params: new URLSearchParams({ field, file }) })),
+    ...(project?.pdfs ?? []).map(file => ({ file, params: new URLSearchParams({ field, project: title, file }) })),
+  ];
+
   const [submitting, setSubmitting] = useState(false);
   const submitLock = useRef(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
@@ -28,7 +57,7 @@ export default function ResearcherPage() {
     const form = event.currentTarget; setSubmitting(true); setMessage(null);
     try {
       const successMessage = await submitForm("/api/submissions/researcher", form);
-      setMessage({ type: "success", text: successMessage || "اطلاعات شما با موفقیت ثبت شد." }); form.reset();
+      setMessage({ type: "success", text: successMessage || "اطلاعات شما با موفقیت ثبت شد." }); form.reset(); selectField("");
     } catch (error) { setMessage({ type: "error", text: error instanceof Error ? error.message : "خطایی در ثبت اطلاعات رخ داد. لطفاً دوباره تلاش کنید." }); }
     finally { submitLock.current = false; setSubmitting(false); }
   }
@@ -56,8 +85,23 @@ export default function ResearcherPage() {
           <section className="mt-10 sm:mt-12" aria-labelledby="solution-info-title">
             <SectionHeading id="solution-info-title">اطلاعات پروژه پژوهشی</SectionHeading>
             <div className="space-y-5">
-              <Field id="projectTitle" label="عنوان پروژه" placeholder="عنوان پروژه پیشنهادی" />
-              <SelectField id="researchField" label="حوزه پژوهشی" options={["هوش مصنوعی", "سلامت", "انرژی‌های تجدیدپذیر", "میکروالکترونیک", "فناوری اطلاعات و ارتباطات", "فین‌تک", "سایر"]} />
+              <SelectField id="researchField" label="حوزه پژوهشی" options={catalog?.map(item => item.name) ?? []}
+                value={field} onSelect={selectField}
+                placeholder={catalog === null ? "در حال بارگذاری…" : catalog.length ? "انتخاب حوزه پژوهشی" : "حوزه پژوهشی در دسترس نیست"} />
+              <div>
+                <SelectField id="projectTitle" label="عنوان پروژه" options={selected?.projects.map(item => item.name) ?? []}
+                  value={title} onSelect={setTitle} disabled={!selected}
+                  placeholder={!selected ? "ابتدا حوزه پژوهشی را انتخاب کنید" : selected.projects.length ? "انتخاب عنوان پروژه" : "پروژه‌ای در این حوزه موجود نیست"} />
+                {descriptions.map(text => (
+                  <p key={text} dir="rtl" className="mt-2 text-sm leading-7 whitespace-pre-wrap wrap-anywhere text-slate-600">{text}</p>
+                ))}
+                {attachments.map(({ file, params }) => (
+                  <a key={params.toString()} href={`/api/research?${params}`} download={file}
+                    className="mt-3 ml-2 inline-block rounded-lg bg-[#e8f1fb] px-4 py-2 text-sm font-bold wrap-anywhere text-[#2468ad] hover:bg-[#dceafa]">
+                    دانلود پیوست{attachments.length > 1 && <span>‌ — {file}</span>}
+                  </a>
+                ))}
+              </div>
               <Field id="specialty" label="تخصص / زمینه تخصصی" placeholder="زمینه تخصصی خود را وارد کنید" />
               <div><label htmlFor="solutionDescription" className="mb-2 block text-sm font-bold text-[#243f60]">شرح پروژه<span aria-hidden="true" className="mr-1 text-red-500">*</span></label><textarea id="solutionDescription" name="solutionDescription" required rows={7} placeholder="شرح مختصری از پروژه پژوهشی خود ارائه دهید" className="min-h-44 w-full resize-y rounded-lg border border-slate-200 bg-white px-4 py-3 text-base leading-8 text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:border-[#2878df] focus:ring-3 focus:ring-blue-100" /></div>
               <div><label htmlFor="attachment" className="mb-2 block text-sm font-bold text-[#243f60]">فایل پیوست</label><div className="rounded-xl border border-dashed border-[#a9bfd7] bg-[#f8fbfe] px-4 py-6 text-center sm:px-6"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="mx-auto mb-3 h-10 w-10 text-[#477aa9]"><path d="M12 16V4m0 0L7 9m5-5 5 5M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5" /></svg><p className="mb-3 text-sm font-bold text-[#314f6d]">فایل پیشنهادی خود را انتخاب کنید</p><input id="attachment" name="attachment" type="file" accept=".pdf,.doc,.docx,.zip" className="mx-auto block max-w-full text-sm text-slate-600 file:ml-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-[#e8f1fb] file:px-4 file:py-2 file:font-bold file:text-[#2468ad] hover:file:bg-[#dceafa]" /><p className="mt-4 text-xs leading-6 text-slate-500">فرمت‌های مجاز: PDF، Word و ZIP · حداکثر حجم فایل: ۵۰ مگابایت</p></div></div>

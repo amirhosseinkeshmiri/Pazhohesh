@@ -1,3 +1,4 @@
+import { projectDirectory } from "@/lib/research";
 import { getPrisma } from "@/lib/prisma";
 import { cleanupFiles, optionalFile, saveFile, validateFile } from "@/lib/upload";
 import { validateEmail, validateFields, validatePhone } from "@/lib/validation";
@@ -6,7 +7,6 @@ import { databaseErrorCode, safeErrorName } from "@/lib/submission-errors";
 export const runtime = "nodejs";
 
 const educationValues = ["کارشناسی", "کارشناسی ارشد", "دکتری", "پسادکتری", "سایر"] as const;
-const researchFields = ["هوش مصنوعی", "سلامت", "انرژی‌های تجدیدپذیر", "میکروالکترونیک", "فناوری اطلاعات و ارتباطات", "فین‌تک", "سایر"] as const;
 
 export async function POST(request: Request) {
   const writtenFiles: string[] = [];
@@ -19,7 +19,7 @@ export async function POST(request: Request) {
       email: { label: "ایمیل", max: 254 },
       education: { label: "تحصیلات", max: 250, allowed: educationValues },
       university: { label: "دانشگاه / محل فعالیت", max: 300 },
-      researchField: { label: "حوزه پژوهشی", max: 250, allowed: researchFields },
+      researchField: { label: "حوزه پژوهشی", max: 255 },
       specialty: { label: "تخصص", max: 250 },
       projectTitle: { label: "عنوان پروژه", max: 300 },
       solutionDescription: { label: "شرح پروژه", max: 5000 },
@@ -28,6 +28,11 @@ export async function POST(request: Request) {
     const values = result.values;
     if (!validateEmail(values.email)) return Response.json({ success: false, message: "لطفاً یک ایمیل معتبر وارد کنید." }, { status: 400 });
     if (!validatePhone(values.phone)) return Response.json({ success: false, message: "لطفاً یک شماره تماس معتبر وارد کنید." }, { status: 400 });
+    const field = form.get("researchField");
+    const title = form.get("projectTitle");
+    if (typeof field !== "string" || typeof title !== "string" || !(await projectDirectory(field, title))) {
+      return Response.json({ success: false, message: "لطفاً حوزه پژوهشی و عنوان پروژه معتبر انتخاب کنید." }, { status: 400 });
+    }
     console.info("[researcher] validation passed");
     const attachment = optionalFile(form, "attachment");
     const fileError = validateFile(attachment, [".pdf", ".doc", ".docx", ".zip"]);
@@ -37,8 +42,8 @@ export async function POST(request: Request) {
     console.info("[researcher] database create start");
     await getPrisma().researcherSubmission.create({ data: {
       fullName: values.fullName, phone: values.phone, email: values.email.toLowerCase(),
-      education: values.education, university: values.university, researchField: values.researchField,
-      specialty: values.specialty, projectTitle: values.projectTitle,
+      education: values.education, university: values.university, researchField: field,
+      specialty: values.specialty, projectTitle: title,
       solutionDescription: values.solutionDescription, attachmentPath,
     } });
     console.info("[researcher] database create success");
