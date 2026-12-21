@@ -34,11 +34,64 @@ A Persian RTL application for collecting researcher proposals and company resear
    npm start
    ```
 
-6. Ensure PostgreSQL is reachable from the application server and `public/uploads/` is writable and stored on persistent filesystem storage.
+6. Ensure PostgreSQL is reachable and mount the applicant storage described below before starting the server.
 
 ## Upload storage
 
-Uploaded files are stored locally under `public/uploads/` and must survive application restarts and deployments. Deploy this application to a VPS or persistent Node.js server. A serverless platform with an ephemeral filesystem is not an appropriate primary deployment target for this storage architecture.
+Admin attachment links use `/api/admin/attachments/{kind}/{id}` with the existing admin session.
+The server reads the stored key by submission ID. The three kinds are `researcher`, `company`, and
+`company-form`. Values like `/uploads/researchers/<uuid>.pdf` in PostgreSQL and Excel are storage
+keys, not public URLs. No database migration or record rewrite is needed for this change.
+
+Before deploying the new build:
+
+1. Mount a persistent, private directory outside any web root. Set `APPLICANT_UPLOAD_DIR` to its
+   absolute path in the service configuration, or mount it at `.private-uploads/` under the Node
+   process working directory (the default). Use a real directory or volume mount, without symbolic
+   links. Give the service account read, write and directory traversal access. Use the same storage
+   on every instance and include it in backups. New uploads use a UUID and a private adjacent
+   `.name` file to retain the original download name. Keep both together.
+2. Preserve the old `public/uploads/` mount at the same location relative to the Node working
+   directory. Read-only access is sufficient. The server checks private storage first, then the
+   old location. Both trees use `researchers/`, `companies/attachments/` and
+   `companies/completed-forms/`. Historical UUID filenames remain usable even when the original
+   names were never saved. Restore missing files from backups if necessary.
+3. Block direct access to `/uploads/` at any CDN or web server serving static assets, purge previously
+   cached uploads, and forward `/api/admin/attachments/` with cookies over HTTPS to Next.js without
+   caching. The Next.js proxy denies direct upload URLs for traffic reaching the application.
+   For Nginx, a dedicated location in the relevant server block can deny legacy static access:
+
+   ```nginx
+   location ^~ /uploads/ { return 404; }
+   ```
+
+4. Build and restart the Node service. Verify a new upload through its admin detail page and
+   check an existing record. Keep uploads on persistent storage across release replacements.
+
+For read-only checks, run the following as the service user from the application working
+directory with the service environment. These commands do not print file contents or credentials.
+
+```sh
+pwd
+root="${APPLICANT_UPLOAD_DIR:-$PWD/.private-uploads}"
+for dir in "$root" "$PWD/public/uploads"; do
+  ls -ld -- "$dir"
+  findmnt -T "$dir"
+  test -r "$dir" && test -x "$dir" && echo "Readable and traversable"
+done
+test -w "$root" && echo "Private directory writable"
+```
+
+To check one historical record, substitute its trusted relative key below, removing the leading
+`/uploads/`. Do not paste untrusted text into the shell.
+
+```sh
+key='researchers/REPLACE-WITH-STORED-UUID.pdf'
+stat -- "$root/$key" "$PWD/public/uploads/$key"
+```
+
+Only one of these paths needs to exist. A missing volume, wrong working directory or unreadable
+parent directory can also prevent access.
 
 Uploads may reach 50 MB. If Nginx or another reverse proxy is used, configure its maximum request body size to allow at least 50 MB plus multipart overhead.
 
@@ -49,7 +102,7 @@ Uploads may reach 50 MB. If Nginx or another reverse proxy is used, configure it
 - Configure `DATABASE_URL`, `ADMIN_USERNAME`, and a strong `ADMIN_PASSWORD`.
 - Set `ADMIN_SESSION_SECRET` to a random value of at least 32 characters.
 - Enable HTTPS so production session cookies are transmitted securely.
-- Provide a writable, persistent `public/uploads/` directory.
+- Provide persistent private storage and preserve read access to any legacy uploads.
 - Generate the Prisma client.
 - Review and manually apply any SQL migrations in `database/migrations/`.
 - Complete a successful production build.

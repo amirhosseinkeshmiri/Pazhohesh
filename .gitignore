@@ -35,6 +35,7 @@ yarn-error.log*
 !.env.example
 
 # uploaded files
+/.private-uploads/
 /public/uploads/*
 /public/uploads/**/*
 !/public/uploads/.gitkeep

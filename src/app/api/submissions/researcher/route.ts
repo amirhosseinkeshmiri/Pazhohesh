@@ -39,7 +39,7 @@ export async function POST(request: Request) {
     const fileError = validateFile(attachment, [".pdf", ".doc", ".docx", ".zip"]);
     if (fileError) return Response.json({ success: false, message: fileError }, { status: attachment && attachment.size > 50 * 1024 * 1024 ? 413 : 400 });
     let attachmentPath: string | null = null;
-    if (attachment) { const saved = await saveFile(attachment, ["researchers"]); writtenFiles.push(saved.absolutePath); attachmentPath = saved.publicPath; console.info("[researcher] file saved"); }
+    if (attachment) { const saved = await saveFile(attachment, "researcher"); writtenFiles.push(...saved.paths); attachmentPath = saved.storageKey; console.info("[researcher] file saved"); }
     console.info("[researcher] database create start");
     await getPrisma().researcherSubmission.create({ data: {
       fullName: values.fullName, phone: values.phone, email: values.email.toLowerCase(),
